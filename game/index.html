@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPELLBOUND — every word you spell is a spell</title>
+<style>
+  :root {
+    --backdrop: #171226;
+    --panel: #221a38;
+    --edge: #4a3a72;
+    --ink: #f4ead8;
+    --muted: #b8aed6;
+    --gold: #f2c94c;
+    --violet: #9b7ff0;
+    --ember: #e5534b;
+    --leaf: #6fce7c;
+    --tile: #2e2450;
+    --tile-edge: #6b57a8;
+  }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0a18; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); }
+  #stage {
+    position: fixed; left: 50%; top: 50%;
+    width: 1280px; height: 720px;
+    transform-origin: center center;
+    background:
+      radial-gradient(900px 500px at 20% -10%, rgba(155, 127, 240, .28), transparent 60%),
+      radial-gradient(700px 420px at 90% 110%, rgba(229, 83, 75, .18), transparent 60%),
+      var(--backdrop);
+    overflow: hidden;
+  }
+  .screen { position: absolute; inset: 0; display: none; padding: 28px 40px; box-sizing: border-box; }
+  .screen.on { display: flex; flex-direction: column; }
+  h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 84px; line-height: 1; margin: 6px 0 0; letter-spacing: 6px;
+    color: var(--gold); text-shadow: 0 0 34px rgba(242, 201, 76, .45);
+  }
+  .tagline { font-size: 26px; color: var(--muted); margin: 10px 0 0; }
+  .tagline b { color: var(--ink); }
+  .panel {
+    background: rgba(34, 26, 56, .92); border: 2px solid var(--edge);
+    border-radius: 14px; padding: 18px 22px; box-sizing: border-box;
+  }
+  .howto { margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; }
+  .howto h3 { margin: 0 0 8px; font-size: 19px; color: var(--gold); letter-spacing: 1px; }
+  .howto p, .howto li { font-size: 17px; line-height: 1.45; color: var(--ink); margin: 0; }
+  .howto ul { margin: 0; padding-left: 20px; }
+  .howto li { margin: 4px 0; }
+  .bigbtn {
+    font-family: Georgia, serif; font-size: 30px; letter-spacing: 2px;
+    color: #171226; background: var(--gold); border: none; border-radius: 12px;
+    padding: 14px 44px; cursor: pointer; box-shadow: 0 6px 0 #a8862a;
+  }
+  .bigbtn:active { transform: translateY(4px); box-shadow: 0 2px 0 #a8862a; }
+  .row { display: flex; gap: 18px; align-items: center; }
+  .spacer { flex: 1; }
+  .best { font-size: 19px; color: var(--muted); }
+  .best b { color: var(--gold); }
+  /* --- duel --- */
+  .duel-top { display: flex; gap: 24px; align-items: stretch; }
+  .fighter { flex: 1; }
+  .fighter .name { font-family: Georgia, serif; font-size: 22px; letter-spacing: 1px; }
+  .fighter .name small { font-family: system-ui, sans-serif; font-size: 15px; color: var(--muted); letter-spacing: 0; }
+  .bar { height: 22px; border: 2px solid var(--edge); border-radius: 11px; overflow: hidden; background: #120e20; margin-top: 6px; }
+  .bar > div { height: 100%; transition: width .35s ease; }
+  #playerBar > div { background: var(--leaf); }
+  #wardenBar > div { background: var(--ember); }
+  .hpnum { font-size: 17px; color: var(--muted); margin-top: 4px; }
+  .seals { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+  .seal { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--violet); color: var(--violet);
+    display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; }
+  .seal.broken { background: var(--violet); color: #171226; text-decoration: line-through; }
+  .rune { margin-left: 10px; font-size: 18px; color: var(--gold); }
+  .rune b { font-size: 26px; }
+  .scorebox { text-align: right; }
+  .scorebox .num { font-family: Georgia, serif; font-size: 44px; color: var(--gold); line-height: 1; }
+  .scorebox .lbl { font-size: 15px; color: var(--muted); letter-spacing: 2px; }
+  #banner {
+    margin-top: 16px; min-height: 58px; text-align: center;
+    font-family: Georgia, serif; font-size: 30px; color: var(--gold);
+  }
+  #banner.bad { color: var(--ember); }
+  #banner.good { color: var(--leaf); }
+  #banner.pop { animation: pop .45s ease; }
+  @keyframes pop { 0% { transform: scale(.92); opacity: .4; } 100% { transform: scale(1); opacity: 1; } }
+  #wordRow { display: flex; gap: 10px; justify-content: center; min-height: 92px; margin-top: 8px; }
+  .tile {
+    width: 78px; height: 84px; border-radius: 12px; cursor: pointer;
+    background: linear-gradient(180deg, #3a2d68, var(--tile));
+    border: 3px solid var(--tile-edge); color: var(--ink);
+    font-family: Georgia, serif; font-size: 46px; line-height: 1;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    box-shadow: 0 5px 0 rgba(0, 0, 0, .4); user-select: none;
+  }
+  .tile small { font-family: system-ui, sans-serif; font-size: 14px; color: var(--gold); margin-top: 2px; }
+  .tile.used { opacity: .28; cursor: default; box-shadow: none; }
+  .tile.word { background: linear-gradient(180deg, #6b57a8, #4a3a72); border-color: var(--gold); }
+  .tile.placeholder { background: transparent; border: 3px dashed #3d3263; box-shadow: none; cursor: default; }
+  #rackRow { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
+  #log {
+    margin-top: 16px; background: rgba(18, 14, 32, .75); border: 1px solid var(--edge);
+    border-radius: 10px; padding: 10px 16px; font-size: 17px; line-height: 1.5; color: var(--muted);
+    min-height: 118px; box-sizing: border-box;
+  }
+  #log div:last-child { color: var(--ink); }
+  .actions { display: flex; gap: 12px; justify-content: center; margin-top: 14px; }
+  .btn {
+    font-size: 19px; padding: 10px 22px; border-radius: 10px; cursor: pointer;
+    background: var(--panel); color: var(--ink); border: 2px solid var(--edge);
+  }
+  .btn.primary { background: var(--gold); color: #171226; border-color: #a8862a; font-weight: 700; }
+  .btn:hover { border-color: var(--gold); }
+  .hintline { text-align: center; color: var(--muted); font-size: 15px; margin-top: 10px; }
+  .hintline kbd { background: #120e20; border: 1px solid var(--edge); border-radius: 4px; padding: 1px 7px; font-size: 14px; }
+  /* --- end screen --- */
+  .verdict { font-family: Georgia, serif; font-size: 72px; margin: 4px 0 0; }
+  .verdict.win { color: var(--gold); text-shadow: 0 0 30px rgba(242, 201, 76, .4); }
+  .verdict.lose { color: var(--ember); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 20px; }
+  .stat { text-align: center; }
+  .stat .num { font-family: Georgia, serif; font-size: 44px; color: var(--ink); }
+  .stat .lbl { font-size: 15px; color: var(--muted); letter-spacing: 2px; margin-top: 2px; }
+  .rankline { font-size: 24px; margin-top: 18px; text-align: center; }
+  .rankline b { color: var(--gold); }
+  /* --- how-to overlay --- */
+  #howtoOverlay {
+    position: absolute; inset: 0; background: rgba(13, 10, 24, .86);
+    display: none; align-items: center; justify-content: center; z-index: 5;
+  }
+  #howtoOverlay.on { display: flex; }
+  #howtoOverlay .panel { width: 900px; }
+  #howtoOverlay h2 { margin: 0 0 10px; font-family: Georgia, serif; color: var(--gold); font-size: 30px; }
+  #howtoOverlay p, #howtoOverlay li { font-size: 18px; line-height: 1.5; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <!-- Title / how-to-play -->
+  <section class="screen" id="screen-title">
+    <div class="row"><div><h1>SPELLBOUND</h1>
+    <p class="tagline">A wizard duel where <b>every word you spell is a spell.</b></p></div>
+    <div class="spacer"></div><div class="best">BEST&nbsp;<b id="bestTitle">0</b></div></div>
+    <div class="howto">
+      <div class="panel"><h3>THE DUEL</h3>
+        <p>Break the Clockwork Warden's <b>five seals</b> before your health runs out. Each seal is 30 damage; the Warden strikes back after every spell, harder with each seal.</p></div>
+      <div class="panel"><h3>THE WORDPLAY</h3>
+        <ul>
+          <li>Spell a real word from your 7 tiles — its letters are its power.</li>
+          <li><b>J Q X Z</b> are surge letters: <b>double damage</b>.</li>
+          <li>A word holding the seal's <b>rune letter</b> doubles again.</li>
+          <li>Use all 7 tiles: <b>GRAND SPELL +25</b>. A palindrome <b>heals you 12</b>.</li>
+        </ul></div>
+      <div class="panel"><h3>CONTROLS</h3>
+        <ul>
+          <li>Type letters or click tiles, <b>Enter</b> to cast.</li>
+          <li><b>Backspace</b> takes a letter back, <b>Esc</b> clears.</li>
+          <li><b>New rack</b> redraws your tiles — but the Warden strikes.</li>
+        </ul></div>
+    </div>
+    <div class="row" style="margin-top:26px; justify-content:center;">
+      <button class="bigbtn" id="startBtn">BEGIN THE DUEL</button>
+    </div>
+    <p class="hintline">No account, no network, no timer — just you, seven tiles, and a Warden to out-spell.</p>
+  </section>
+
+  <!-- Play -->
+  <section class="screen" id="screen-play">
+    <div class="duel-top">
+      <div class="fighter">
+        <div class="name">YOU <small>the young wizard</small></div>
+        <div class="bar" id="playerBar"><div style="width:100%"></div></div>
+        <div class="hpnum" id="playerHp">120 / 120</div>
+      </div>
+      <div class="scorebox"><div class="num" id="scoreNum">0</div><div class="lbl">SCORE</div></div>
+      <div class="fighter" style="text-align:right;">
+        <div class="name">THE CLOCKWORK WARDEN <small>keeper of the seals</small></div>
+        <div class="bar" id="wardenBar"><div style="width:100%"></div></div>
+        <div class="hpnum" id="wardenHp">150 / 150</div>
+        <div class="seals" id="sealRow" style="justify-content:flex-end;"></div>
+      </div>
+    </div>
+    <div id="banner"></div>
+    <div id="wordRow"></div>
+    <div id="rackRow"></div>
+    <div id="log"></div>
+    <div class="actions">
+      <button class="btn primary" id="castBtn">CAST&nbsp;↵</button>
+      <button class="btn" id="clearBtn">CLEAR</button>
+      <button class="btn" id="shuffleBtn">SHUFFLE</button>
+      <button class="btn" id="newRackBtn">NEW RACK</button>
+      <button class="btn" id="helpBtn">HOW TO PLAY&nbsp;?</button>
+    </div>
+    <p class="hintline">Type letters or click tiles · <kbd>Enter</kbd> cast · <kbd>⌫</kbd> take back · <kbd>Esc</kbd> clear</p>
+  </section>
+
+  <!-- End -->
+  <section class="screen" id="screen-over">
+    <div style="text-align:center;">
+      <div class="verdict" id="verdictLine">VICTORY</div>
+      <p class="tagline" id="verdictReason"></p>
+    </div>
+    <div class="stats">
+      <div class="panel stat"><div class="num" id="statScore">0</div><div class="lbl">SCORE</div></div>
+      <div class="panel stat"><div class="num" id="statBest">—</div><div class="lbl">BEST WORD</div></div>
+      <div class="panel stat"><div class="num" id="statSpells">0</div><div class="lbl">SPELLS CAST</div></div>
+      <div class="panel stat"><div class="num" id="statDamage">0</div><div class="lbl">DAMAGE DEALT</div></div>
+      <div class="panel stat"><div class="num" id="statAccuracy">—</div><div class="lbl">WORDS ACCEPTED</div></div>
+      <div class="panel stat"><div class="num" id="statBestScore">0</div><div class="lbl">BEST SCORE</div></div>
+    </div>
+    <p class="rankline">You leave the duel a <b id="statRank">Apprentice</b>.</p>
+    <div class="row" style="margin-top:26px; justify-content:center;">
+      <button class="bigbtn" id="againBtn">DUEL AGAIN</button>
+    </div>
+  </section>
+
+  <!-- How-to overlay (during play) -->
+  <div id="howtoOverlay">
+    <div class="panel">
+      <h2>How to play</h2>
+      <p><b>The duel:</b> break the Warden's five seals (30 damage each) before your health runs out. The Warden strikes back after every spell, harder with each seal.</p>
+      <p><b>The wordplay:</b> spell a real word from your 7 tiles. Its damage is the sum of its letter powers, plus 2 per letter past the third. <b>J Q X Z</b> double the damage; a word holding the seal's <b>rune letter</b> doubles it again; all 7 tiles add <b>+25</b>; a <b>palindrome</b> heals you 12.</p>
+      <p><b>Controls:</b> type letters or click tiles, <b>Enter</b> casts, <b>Backspace</b> takes a letter back, <b>Esc</b> clears. <b>New rack</b> redraws your tiles but the Warden strikes. <b>Shuffle</b> is free.</p>
+      <div class="row" style="justify-content:center; margin-top:14px;"><button class="btn primary" id="closeHelpBtn">BACK TO THE DUEL</button></div>
+    </div>
+  </div>
+  <p id="status" role="status" aria-live="polite"></p>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
